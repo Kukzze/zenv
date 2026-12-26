@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Check repository star status
         uses: actions/github-script@v9
+        env:
+          STAR_CHECK_TOKEN: ${{ secrets.STAR_CHECK_TOKEN }}
         with:
           script: |
             const pr = context.payload.pull_request;
@@ -25,6 +27,34 @@ jobs:
             const owner = context.repo.owner;
             const repo = context.repo.repo;
             const marker = '<!-- zenv-star-reminder -->';
+            const token = process.env.STAR_CHECK_TOKEN;
+
+            const ensureComment = async (text) => {
+              const { data: comments } = await github.rest.issues.listComments({
+                owner,
+                repo,
+                issue_number: pr.number,
+              });
+              if (comments.some((c) => c.body && c.body.includes(marker))) return;
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: pr.number,
+                body: [marker, text].join('\n'),
+              });
+            };
+
+            if (!token) {
+              console.log('STAR_CHECK_TOKEN is not configured; posting non-blocking reminder and passing.');
+              await ensureComment(
+                [
+                  `Thanks for contributing, @${author}!`,
+                  '',
+                  `If you find ZenV useful, please consider starring [${owner}/${repo}](https://github.com/${owner}/${repo}) so more developers can discover the project.`,
+                ].join('\n'),
+              );
+              return;
+            }
 
             let hasStarred = false;
             for (let page = 1; page <= 20; page++) {
@@ -33,6 +63,7 @@ jobs:
                 {
                   headers: {
                     Accept: 'application/vnd.github+json',
+                    Authorization: `Bearer ${token}`,
                     'User-Agent': 'zenv-star-reminder',
                   },
                 },
@@ -51,28 +82,17 @@ jobs:
               }
               if (list.length < 100) break;
             }
+
             if (hasStarred) {
               console.log(`@${author} has already starred ${owner}/${repo}.`);
               return;
             }
 
-            const { data: comments } = await github.rest.issues.listComments({
-              owner,
-              repo,
-              issue_number: pr.number,
-            });
-            if (!comments.some((c) => c.body && c.body.includes(marker))) {
-              await github.rest.issues.createComment({
-                owner,
-                repo,
-                issue_number: pr.number,
-                body: [
-                  marker,
-                  `Thanks for contributing, @${author}!`,
-                  '',
-                  `Before this PR can be merged, please star [${owner}/${repo}](https://github.com/${owner}/${repo}) and re-run or push an update to re-check.`,
-                ].join('\n'),
-              });
-            }
-
+            await ensureComment(
+              [
+                `Thanks for contributing, @${author}!`,
+                '',
+                `Before this PR is merged, please star [${owner}/${repo}](https://github.com/${owner}/${repo}) and re-run or push an update to re-check.`,
+              ].join('\n'),
+            );
             core.setFailed(`@${author} has not starred ${owner}/${repo} yet.`);
