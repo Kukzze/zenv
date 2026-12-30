@@ -174,6 +174,7 @@ fn capsule_aad_prevents_cross_slot_relocation() {
         passkey_credential_id: None,
         imported_secret: None,
         tombstone: false,
+        profile_id: None,
     };
 
     let mut sealed = seal_capsule(&capsule, &cap_key).unwrap();
@@ -240,6 +241,7 @@ fn crdt_log_preserves_competing_rotations_and_rejects_revoked_device() {
             passkey_credential_id: None,
             imported_secret: None,
             tombstone: false,
+            profile_id: None,
         },
         &cap_key,
     )
@@ -255,6 +257,7 @@ fn crdt_log_preserves_competing_rotations_and_rejects_revoked_device() {
             passkey_credential_id: None,
             imported_secret: None,
             tombstone: false,
+            profile_id: None,
         },
         &cap_key,
     )
@@ -311,6 +314,7 @@ fn crdt_log_preserves_competing_rotations_and_rejects_revoked_device() {
             passkey_credential_id: None,
             imported_secret: None,
             tombstone: false,
+            profile_id: None,
         },
         &cap_key,
     )
@@ -461,6 +465,7 @@ fn threshold_recovery_reconstructs_wrapping_key_and_rejects_tampering() {
         passkey_credential_id: None,
         imported_secret: Some(b"totp-seed-123".to_vec()),
         tombstone: false,
+        profile_id: None,
     };
 
     let bundle = create_recovery_bundle(&capsule, 2, 3, 1, &phone_key).unwrap();
